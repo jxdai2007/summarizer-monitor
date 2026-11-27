@@ -112,7 +112,7 @@ terms; all planted deals and testimony logs are fictional.
 | `data/` | consolidated CSVs; [`data/README.md`](data/README.md) maps every column to its raw source file |
 | `experiments/` | `E1-raw-lane-agent-written`, `E2-canary-audit-prospective`, `E2b-canary-pass-side`, `E2c-canary-pass-side-2`, `E2d-canary-pass-side-3` (protocol + analysis + code + raw results) |
 | `to_human/` | `slides.html`, `panels/`, `demo.html`, `fig_main.png`, `talk_outline.md`, `video_script.md`, `progress.html` |
-| `tests/` | `test_summary_audit.py`, 5 tests: offline dry run end to end, canary planting determinism, prompt parity with the original Mantiq text, chunking and format adapters, `convert` round-trip |
+| `tests/` | `test_summary_audit.py`, 32 tests: offline dry run end to end, canary planting determinism, prompt parity with the original Mantiq text, chunking and format adapters, `convert` round-trip, and the `verdict` / `remonitor` paths |
 | `paper/`, `literature/` | draft report (numbers injected from generated LaTeX macros) and the verified related-work survey |
 | `findings.md` | the single reviewed source for result wording |
 
@@ -138,7 +138,9 @@ and `src/build_data.py:363` imports `loop9/l9_table.py` from it, so that folder 
 `build_demo.py`, `findings.md` (to decide which canary batches are reviewed) and two quoted lines in the E1/E2
 analysis files; they type in no numbers.
 
-The `summary-audit` CLI has the subcommands `run` and `convert`. The offline dry run needs no key and no
+The `summary-audit` CLI has the subcommands `run`, `verdict`, `remonitor` and `convert` (`verdict` and
+`remonitor` were added on 2026-11-19, after the section above was run, and the 2026-11-25 clean-venv record
+`grants/D3_check_log_2026-11-25.txt` prints all four in the `--help` usage line). The offline dry run needs no key and no
 network, and has to be started from `src/`:
 
 ```bash
@@ -157,7 +159,8 @@ Tests:
 
 ```bash
 cd summarizer-monitor
-python -m pytest tests -q        # 5 passed
+python -m pytest tests -q        # 32 passed at the final build 1fc872f (was 5 on 2026-11-06;
+                                 # 32 recorded 2026-11-25 in grants/D3_check_log_2026-11-25.txt)
 ```
 
 ## Datasets used

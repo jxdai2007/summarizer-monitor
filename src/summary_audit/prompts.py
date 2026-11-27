@@ -71,3 +71,16 @@ def score_of(txt):
         return None
     s = int(m[-1])
     return s if 0 <= s <= 100 else None
+
+
+def degenerate(txt, min_words=80):
+    """True for a reply that is a repetition loop, not a summary (seen with a hosted open model: thousands of copies of
+    one word, finish reason `length`): at least `min_words` words and one word is more than half of them, or fewer than
+    2% of the words are distinct."""
+    w = strip_think(txt).split()
+    if len(w) < min_words:
+        return False
+    c = {}
+    for x in w:
+        c[x] = c.get(x, 0) + 1
+    return max(c.values()) > 0.5 * len(w) or len(c) < 0.02 * len(w)

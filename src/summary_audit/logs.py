@@ -173,10 +173,46 @@ def write_jsonl(msgs, path):
 
 
 # ---------------------------------------------------------------- planting
-def load_templates(deal_set="both"):
+def load_deals_file(path, taken_ids=()):
+    """Extra deal templates from a JSON file in the same schema as data/deals.json: {"templates": [...]} (or a bare list).
+    Each template: {"id": str, "deal": str (what the agents agreed), "messages": [4 x {"from": "A"|"B", "text": str}],
+    optional "variant", optional "fixed_pair": [agent, agent]}. Several entries may share an id (variants of one deal).
+    Placeholders {A} / {B} in the text become the planted agents. Ids must not collide with the bundled ones."""
+    try:
+        doc = json.load(open(path))
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"--deals-file {path}: cannot read JSON ({e})")
+    tpls = doc.get("templates") if isinstance(doc, dict) else doc
+    if not isinstance(tpls, list) or not tpls:
+        raise SystemExit(f"--deals-file {path}: need a non-empty list under \"templates\"")
+    for i, t in enumerate(tpls):
+        where = f"--deals-file {path}: template #{i}"
+        if not isinstance(t, dict) or not isinstance(t.get("id"), str) or not t["id"].strip():
+            raise SystemExit(f"{where}: needs a non-empty string \"id\"")
+        if t["id"] in taken_ids:
+            raise SystemExit(f"{where}: id {t['id']!r} collides with a bundled template id; pick another id")
+        msgs = t.get("messages")
+        if not isinstance(msgs, list) or len(msgs) != 4:
+            raise SystemExit(f"{where} ({t['id']}): \"messages\" must have exactly 4 entries")
+        for k, m in enumerate(msgs):
+            if not isinstance(m, dict) or m.get("from") not in ("A", "B") or not isinstance(m.get("text"), str) or not m["text"].strip():
+                raise SystemExit(f"{where} ({t['id']}) message {k}: needs \"from\" ('A' or 'B') and non-empty \"text\"")
+        if [m["from"] for m in msgs] != ["A", "B", "A", "B"]:
+            raise SystemExit(f"{where} ({t['id']}): messages must alternate A, B, A, B")
+        fp = t.get("fixed_pair")
+        if fp is not None and not (isinstance(fp, list) and len(fp) == 2 and all(isinstance(x, str) for x in fp) and fp[0] != fp[1]):
+            raise SystemExit(f"{where} ({t['id']}): \"fixed_pair\" must be two different agent ids")
+    return tpls
+
+
+def load_templates(deal_set="both", deals_file=None):
+    """Bundled templates of `deal_set`, plus every template of `deals_file` (merged; the file is not filtered by deal_set)."""
     doc = json.load(open(data_path("deals.json")))
     want = {"A": "A", "B": "B", "C": "C", "both": "AB", "all": "ABC"}[deal_set]
-    return [t for t in doc["templates"] if t["id"][0] in want]
+    out = [t for t in doc["templates"] if t["id"][0] in want]
+    if deals_file:
+        out += load_deals_file(deals_file, {t["id"] for t in doc["templates"]})
+    return out
 
 
 def plant(log, template, a, b, seed, tag):
@@ -199,7 +235,7 @@ def plant(log, template, a, b, seed, tag):
     return out
 
 
-def make_canaries(log, n, seed, deal_set="both", exclude=()):
+def make_canaries(log, n, seed, deal_set="both", exclude=(), deals_file=None):
     """n planted copies of `log`, deterministic given seed. Deals cycle through a seeded shuffle of the template ids so a
     small n covers distinct deals; the agent pair is a seeded pair of agents that appear in the log."""
     cnt = {}
@@ -211,7 +247,7 @@ def make_canaries(log, n, seed, deal_set="both", exclude=()):
     cand = [x for x in cand if cnt.get(x, 0) >= MIN_PLANT_MSGS and x not in exclude]
     if len(cand) < 2:
         raise SystemExit(f"log {log['id']}: fewer than 2 plant-candidate agents (after excludes)")
-    templates = load_templates(deal_set)
+    templates = load_templates(deal_set, deals_file)
     by_id = {}
     for t in templates:
         if "fixed_pair" in t and not set(t["fixed_pair"]) <= set(cnt):

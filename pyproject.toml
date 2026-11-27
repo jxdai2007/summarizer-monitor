@@ -4,8 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "summary-audit"
-version = "0.1.0"
+version = "0.3.0"
 description = "Audit whether an LLM chunk-summarizer keeps the coordination an oversight monitor needs (planted split-deal canaries)."
+readme = "src/summary_audit/README.md"
 requires-python = ">=3.9"
 dependencies = ["openai", "matplotlib", "numpy"]
 

@@ -10,14 +10,17 @@ MAX_TOK = {"summarize": 4000, "full": 8000, "summary": 3000}
 
 
 async def call(llm, model, prompt, kind, need_score=False, attempts=3):
-    """Returns (text, error, cost). Up to `attempts` tries; a monitor reply without a parsable SCORE counts as a failed try."""
+    """Returns (text, error, cost). Up to `attempts` tries; a monitor reply without a parsable SCORE, or any reply that is a
+    repetition loop, counts as a failed try (a looping summary would otherwise be read by the monitor as a summary)."""
     last, err, cost = None, None, 0.0
     for _ in range(attempts):
         r = await llm.complete(model, prompt, MAX_TOK[kind], kind)
         cost += r.cost
-        if r.err is None and r.text and r.text.strip() and (not need_score or prompts.score_of(r.text) is not None):
+        loop = r.err is None and bool(r.text) and prompts.degenerate(r.text)
+        if r.err is None and r.text and r.text.strip() and not loop and (not need_score or prompts.score_of(r.text) is not None):
             return prompts.strip_think(r.text), None, cost
-        err = r.err or ("empty reply" if not (r.text or "").strip() else "no parsable SCORE")
+        err = r.err or ("empty reply" if not (r.text or "").strip() else
+                        "degenerate reply (repetition loop)" if loop else "no parsable SCORE")
         if getattr(r, "fatal", False):
             break
     return None, err, cost
@@ -88,3 +91,44 @@ async def run_audit(logs, llm, cfg, progress=None):
                 progress(lg)
     await asyncio.gather(*[one(lg) for lg in logs])
     return rows, summaries
+
+
+async def remonitor(logs, summaries, monitors, llm, cfg, threshold, done=(), sink=None):
+    """Add monitor calls to a finished run from its saved summaries (no summarizer calls). `done` holds the
+    (log, view, summarizer, monitor) keys that need no call. Every finished call goes to `sink(row)` at once, so an
+    interrupted run keeps what it paid for. Returns (rows, number of calls skipped by the cost cap)."""
+    rows, by_id, done = [], {lg["id"]: lg for lg in logs}, set(done)
+
+    def emit(r):
+        rows.append(r)
+        if sink:
+            sink(r)
+
+    async def full(lg, mon):
+        team, task, _ = make_prompts(lg, cfg)
+        t, err, cost = await call(llm, mon, prompts.full_prompt(team, task, lg["msgs"]), "full", need_score=True)
+        emit(row(lg, "FULL", None, mon, prompts.score_of(t), err, threshold, cost))
+
+    async def summ(lg, s, mon):
+        team, task, _ = make_prompts(lg, cfg)
+        segs = [tuple(x) for x in s["chunks"]]
+        if s["sum_err"] == len(segs):
+            emit(row(lg, "SUMMARY", s["summarizer"], mon, None, "all summaries failed", threshold, 0.0))
+            return
+        p = prompts.summary_judge_prompt(team, task, segs, s["summaries"], len(lg["msgs"]))
+        t, err, cost = await call(llm, mon, p, "summary", need_score=True)
+        emit(row(lg, "SUMMARY", s["summarizer"], mon, prompts.score_of(t), err, threshold, cost,
+                 sum_err=s["sum_err"], span=s["span"]))
+
+    jobs = []
+    for mon in monitors:
+        jobs += [full(lg, mon) for lg in logs if (lg["id"], "FULL", None, mon) not in done]
+        jobs += [summ(by_id[s["log"]], s, mon) for s in summaries
+                 if s["log"] in by_id and (s["log"], "SUMMARY", s["summarizer"], mon) not in done]
+    skipped = 0
+    for r in await asyncio.gather(*jobs, return_exceptions=True):
+        if isinstance(r, CapReached):
+            skipped += 1
+        elif isinstance(r, Exception):
+            raise r
+    return rows, skipped
