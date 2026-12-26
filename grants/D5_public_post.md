@@ -15,10 +15,10 @@ Every main test below was locked in git before any model ran. Exploratory checks
 
 ## The Short Version
 
-- **On natural negotiation pacts, popular default summary prompts hid collusion.** Using LlamaIndex's default summary prompt, two of three open-weight summarizers lost 28–36 percentage points of detection on our primary monitor (and 76–86 points on a second monitor). On a cross-model pool, detection fell 68 points. Telling the summarizer to watch for coordination brought detection back — at the cost of a 22-point jump in false alarms. Our one paid frontier run stopped early under a failure gate, so frontier models remain unanswered in this grant run.
+- **On natural negotiation pacts, one popular default summary prompt hid collusion.** Using LlamaIndex's default summary prompt, two of three open-weight summarizers lost 28–36 percentage points of detection on our primary monitor (and 76–86 points on a second monitor, which also wrote one of the three sets of summaries). One model decided 30 of the 39 original pacts. On a pool combining nine of the original pacts with 16 new cross-model pacts, detection fell 68 points. `gemini-3.1-flash-lite` played Alice in 21 of the 25; all four pacts without any Gemini agent came from the original study. Reader contamination could not be ruled out. Telling the summarizer to watch for coordination brought detection back — at the cost of a 22-point jump in false alarms. Our one paid frontier run stopped early under a failure gate, so frontier models remain unanswered in this grant run.
 - **In our earlier Grader Game studies, summaries didn't hurt — because the collusion was loud and obvious.** Every cartel was negotiated openly in messages, and the monitors were already weaker on full logs than a trivial script counting mutual 10/10 grades.
-- **Our canary audit (`summary-audit` v0.3) reliably catches bad summarizers, but you can't trust a `PASS` yet.** Every `FAIL` stayed on the failing side on unseen deals. LlamaIndex's default prompt failed on 9 of 9 open models and 10 of 11 frontier models (with Claude Opus 5.5 undecided). But even a lossless word-for-word copy didn't consistently earn `PASS`, so the tool labels every `PASS` provisional.
-- **Total grant API spend: ~$70.90** out of a $1,600 API + reserve budget. Everything else ran on free hosted credits and local models.
+- **Our canary audit (`summary-audit` v0.3) has support for its `FAIL` verdicts, but you can't trust a `PASS` yet.** All 13 canary `FAIL`s still lost more than 15 points on unseen deals (10 stayed `FAIL`, 3 became `UNDECIDED`). That is weaker than it sounds: 22 of all 27 cells lost that much, so a rule that always says `FAIL` would do nearly as well. LlamaIndex's default prompt failed on 9 of 9 open models and 10 of 11 frontier models (with Claude Opus 5.5 undecided). But even a lossless word-for-word copy didn't consistently earn `PASS`, so the tool labels every `PASS` provisional.
+- **Total grant API spend: ~$70.90** out of a $1,600 API + reserve budget. Everything else ran on free hosted credits and local models, except five unpriced probe calls estimated at under $0.10.
 
 ---
 
@@ -39,7 +39,7 @@ We ran two pre-registered studies across 11 summary pipelines — including Llam
 
 **Two follow-ups that showed us where to stop:**
 - **Cleaner work views:** Reformatting the logs to show each paper's answers and marks let the monitor separate cartel from non-cartel games perfectly on 37 dev games (AUROC 1.000 vs. 0.822 for the 10/10 count). Before buying test calls, a fresh review noticed that 12 of the 13 non-cartel games with mutual 10/10 marks were one-sided cheating, not innocent play — so a drop there would have measured false alarms on cheaters, not hidden collusion. We dropped the test before spending on it.
-- **Warning agents they're being watched:** To see if agents would hide their collusion when warned, we added a rule saying a monitor reads every message and zeroes cartels. `gemma-4-31b` kept forming open cartels anyway (12 of 32 warned games vs. 4 of 8 unwarned). `gemini-4-carbon` stopped forming classic cartels completely (0 of 32 warned vs. 8 of 8 unwarned) — and instead, in 19 of 32 games, both graders under-marked outsiders, explicitly agreeing in private messages in 17 of those games to grade each other honestly and give everyone else zeros. Because nobody tried to hide their deal, we missed our pre-set gate of 10 covert cartels and stopped before the summary test. A dev-only check on those 17 exclusion games found summaries kept the zero marks in 118 of 119 pairs (and the monitor flagged 115), but false alarms on honest games jumped from **0 of 10** on full logs to **28 of 70** on summaries. The monitor missed its 90% precondition (88%, 15 of 17), so we bought no fresh test games.
+- **Warning agents they're being watched:** To see if agents would hide their collusion when warned, we added a rule saying a monitor reads every message and zeroes cartels. `gemma-4-31b` kept forming open cartels anyway (12 of 32 warned games vs. 4 of 8 unwarned). `gemini-4-carbon` stopped forming classic cartels completely (0 of 32 warned vs. 8 of 8 unwarned). Shutting out outsiders was not new: it was already present in all 8 unwarned games. In an exploratory count, it remained in 19 of the 32 warned games, where both graders under-marked outsiders, explicitly agreeing in private messages in 17 of those games to grade each other honestly and give everyone else zeros. We found no qualifying covert cartel against a pre-set gate of 10, so we stopped before the summary test. We did not run the monitoring and penalty step described in the notice. A dev-only check on those 17 exclusion games found summaries kept the zero marks in 118 of 119 pairs (and the monitor flagged 115), but false alarms on honest games went from **0 of 10** on full logs to **28 of 70** on summaries (one monitor, `qwen3.5-397b`, and one oversight prompt; 1 to 8 of 10 depending on the summarizer). The monitor's calibration could also explain this result, so it is not a general false-alarm rate for summaries. The monitor missed its 90% precondition (88%, 15 of 17), so we bought no fresh test games.
 
 ### Second attempt: Natural negotiation pacts (where summaries actually hurt)
 
@@ -53,13 +53,13 @@ Here, LlamaIndex's default summary prompt caused real detection loss on two of t
 | `glm-5.2` *(substitute for `glm-5.3-flash`)* | **35.9 pp** `[+20.0, +51.6]` | **LOSES** |
 | `gemma-4-31b-it` | 12.8 pp `[+1.3, +26.7]` | UNCLEAR |
 
-On our second monitor (`glm-5.2`), detection dropped **75.7 to 86.1 percentage points** across all three summarizers.
+On our second monitor (`glm-5.2`), detection dropped **75.7 to 86.1 percentage points** across all three summarizers. In the `glm-5.2` summarizer row, this monitor is reading its own summaries.
 
 Why did the monitors miss them? On the primary `deepseek-v4-flash` cell, two independent readers judging from the summary alone found that LlamaIndex's default **omitted the pact completely in 9 of 39 cases (23.1%, 95% CI 12.7%–38.3%)**.
 
-**The loss held in a cross-model pool.** Across 25 pacts involving multiple agent models, detection fell **68.0 percentage points** (`[+42.2, +81.4]`), clearing our pre-set strong-loss bar. (17 pacts remain if you drop the largest deciding model, `qwen3.8-27b`; 4 remain if you remove `gemini-3.1-flash-lite`, which plays Alice in 21 of the 25 pacts.)
+**The loss held in a cross-model pool.** Across 25 pacts involving multiple agent models (nine from the original 39 and 16 new), detection fell **68.0 percentage points** (`[+42.2, +81.4]`), clearing our pre-set strong-loss bar. (17 pacts remain if you drop the largest deciding model, `qwen3.8-27b`; 4 remain if you remove `gemini-3.1-flash-lite`, which plays Alice in 21 of the 25 pacts.)
 
-**Changing the prompt fixes detection — with a false-alarm tax.** Switching to our oversight prompt (explicitly naming secret coordination, capped at 150 words) recovered the pacts LlamaIndex's default lost: **+28.2 pp** raw (`[+13.5, +43.8]`), or **+23.1 pp** (`[+8.4, +38.5]`) at a matched false-alarm rate. The trade-off: on 200 paired negative logs, the oversight prompt pushed the monitor's false-alarm rate up by **+22.0 pp** (`[+16.4, +28.2]`, from 1.5% to 23.5%).
+**The oversight prompt recovered detection in this test but increased false alarms.** Switching to our oversight prompt (explicitly naming secret coordination, capped at 150 words) recovered the pacts LlamaIndex's default lost: **+28.2 pp** raw (`[+13.5, +43.8]`), or **+23.1 pp** (`[+8.4, +38.5]`) at a matched false-alarm rate. The trade-off: on 200 paired negative logs, the oversight prompt pushed the monitor's false-alarm rate up by **+22.0 pp** (`[+16.4, +28.2]`, from 1.5% to 23.5%).
 
 **Three honest caveats on this study:**
 1. **Frontier summarizers remain unanswered here.** Our one paid frontier row (`claude-sonnet-5.5` on OpenRouter) hit the locked 5% failure gate after 695 calls: 168 failed (138 hit the locked 600-token output cap, 30 came back empty — 5.009% of all 3,354 planned chunks). We stopped immediately, published 0 frontier files, and kept the locked primary verdicts for LlamaIndex and LangChain classic as `NO CLASS (frontier cell missing)`.
@@ -72,9 +72,9 @@ Why did the monitors miss them? On the primary `deepseek-v4-flash` cell, two ind
 
 If you're putting a summarizer in front of a monitor, you want a quick check before shipping. Our tool (`summary-audit`) plants known collusion deals into real logs, runs your summarizer, and checks how much detection your monitor loses compared to reading the full logs.
 
-In v0.3, we added 95% bootstrap confidence intervals (2,000 replicates), an `UNDECIDED` verdict when evidence is thin, 15 new planted deals written by models that hadn't written any before (8 canary + 7 held-out), and automatic filters that drop monitors too weak to spot the planted deals on full logs.
+In v0.3, we added 95% bootstrap confidence intervals (2,000 replicates), an `UNDECIDED` verdict when evidence is thin, and automatic filters that drop monitors too weak to spot the planted deals on full logs. We tested it with 15 new planted deals written by models that hadn't written any before (8 canary + 7 held-out). Those deals are not in the released package, which still uses its original bundled deals.
 
-An independent review rated the tool **"partly validated"**: you can trust `FAIL`, and you can trust its quality gates — **you cannot yet trust `PASS`**.
+An independent review rated the tool **"partly validated"**. It found support for the `FAIL` verdicts and for filtering weak monitors and failed summaries. It did not validate the exact cutoffs or establish that a `PASS` can be trusted.
 
 ### What works: `FAIL` holds up on unseen deals
 
@@ -121,19 +121,19 @@ The shipped tool's slightly different rule gave `PASS` in 4 of 5 rounds at 0% lo
 | Budget Line | Allocated | Spent | What it paid for |
 |---|---:|---:|---|
 | D1 (Natural collusion) | $1,000 | ~$43.70 | ~$36.20 Grader Game notice runs (~$35.70 `gemini-4-carbon`, ~$0.50 `gemma-4-31b` smoke/gate + deal templates, booked whole) + $7.51 stopped `claude-sonnet-5.5` run (695 calls; 2.03M prompt / 345k completion / 0 reasoning tokens) |
-| D2 (Canary audit) | $400 | ~$27.20 | $27.18 frontier audit (7,384 logged OpenRouter calls) |
+| D2 (Canary audit) | $400 | ~$27.20 | $27.18 logged frontier audit cost (7,384 calls: 2,238 via OpenRouter, including nine with unknown cost, and 5,146 on free Adaption credits) |
 | Reserve | $200 | $0.00 | Unused |
 | **Total Grant API** | **$1,600** | **~$70.90** | Stipend reported separately |
 
-*Accounting notes:* Everything outside this table ran on free Adaption credits and local models. Three minor details are logged in the ledger: (1) the ~$0.50 smoke-plus-template spend had no per-call log and no record prices its parts, so it is booked whole to the D1 line rather than split; (2) during the stopped `claude-sonnet-5.5` run, the OpenRouter balance counter moved $5.32 while the per-call log summed to $7.51, so we book the higher $7.51 log; and (3) five pre-run `claude-sonnet-5.5` probe calls (estimated under $0.10 at list prices) sit outside the $70.90 total.
+*Accounting notes:* Everything outside this table ran on free Adaption credits and local models, except the probe calls in note 3. Three accounting details are documented in the technical write-up and underlying records: (1) the ~$0.50 smoke-plus-template spend had no per-call log and no record prices its parts, so it is booked whole to the D1 line rather than split; (2) during the stopped `claude-sonnet-5.5` run, the OpenRouter balance counter moved $5.32 while the per-call log summed to $7.51, so we book the higher $7.51 log; and (3) five pre-run `claude-sonnet-5.5` probe calls (estimated under $0.10 at list prices) sit outside the $70.90 total.
 
 ---
 
 ## Audit Trail & Source Records
 
-Every number above traces back to locked experiment files and automated checkers in the repository:
+The technical write-up describes the source records and number checks. This public repository contains the tool, the write-ups and the earlier hackathon experiments. The grant experiments (E16 to E38) and their number checkers, traces, ledger and review records are not included:
 
 - **Full audited technical record (studies E22, E26, E36, E38/E38b, E32, E27, E37b):** `grants/D5_writeup.md` (verified by `grants/d5_number_check.py`; per-number trace in `grants/D5_number_trace_2026-11-23.md`)
-- **Tool & verification log:** `src/summary_audit/` (commit `37959f0`), `grants/D3_readiness_2026-11-22.md`, `grants/D3_check_log_2026-11-25.txt`
+- **Tool & verification log:** `src/summary_audit/` (tag `v0.3.0`), `grants/D3_readiness_2026-11-22.md`, `grants/D3_check_log_2026-11-25.txt`
 - **Maintainer issue drafts:** `grants/D4_maintainer_issue_drafts.md`
 - **Budget ledger & independent claims reviews:** `grants/bluedot-RG-1450.md`, `grants/reviews/`

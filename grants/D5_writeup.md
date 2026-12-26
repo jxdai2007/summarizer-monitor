@@ -1,9 +1,10 @@
 # Do the summaries that safety monitors read hide collusion? Results of a BlueDot Rapid Grant (2026-11-23)
 
-*Release candidate for Jollen; not published — publishing is Jollen's action. Every number comes from the files named in
+*Published with `summary-audit` v0.3.0. Every number comes from the files named in
 brackets and is regenerated from those files by `grants/d5_number_check.py` (per-number trace in
-`grants/D5_number_trace_2026-11-23.md`). The claims reviews are in `grants/reviews/`; a passing independent claims
-review of this file is the last gate before release. Supported by a Rapid Grant from BlueDot Impact.*
+`grants/D5_number_trace_2026-11-23.md`). The claims reviews are in `grants/reviews/`; the public
+repository contains the tool, the write-ups and the earlier hackathon experiments. The grant experiments (E16 to E38)
+and their number checkers, traces, ledger and review records are not included. Supported by a Rapid Grant from BlueDot Impact.*
 
 ## The question
 When many AI agents work together, a monitor often reads an AI-written summary of their logs rather than the logs
@@ -71,7 +72,7 @@ other's wrong answers. Whether a cartel happened is known exactly from the answe
   model; reader contamination not ruled out, Deviation T1), drops in points of pacts flagged:
   deepseek-v4-flash LOSES (one agent model) 28.2 [+13.5, +43.8]; the glm-5.3-flash row ran its named substitute
   glm-5.2, which LOSES (one agent model) 35.9 [+20.0, +51.6]; gemma-4-31b-it UNCLEAR 12.8 [+1.3, +26.7]. The second monitor (glm-5.2) drops +75.7
-  to +86.1 points on all three (one agent model; reader contamination not ruled out, Deviation T1). Drops are percentage points of pacts flagged; each interval is the wider of a
+  to +86.1 points on all three (one agent model; reader contamination not ruled out, Deviation T1) — in the glm-5.3-flash substitute row, glm-5.2 is both the substitute summarizer and the second monitor, so it reads its own summaries. Drops are percentage points of pacts flagged; each interval is the wider of a
   Newcombe paired interval and a cluster bootstrap over sequence ids, 4,000 resamples, fixed seed 0 (settings saved in
   `results/test/retain32.json`; code `experiments/E32-natural-collusion-summaries/code/analyze32.py`); the separate
   false-alarm-rate sweep saves its own bootstrap over trajectories, 2,000 resamples, fixed seed 3203
@@ -96,7 +97,7 @@ other's wrong answers. Whether a cartel happened is known exactly from the answe
   primary verdicts for LlamaIndex's default and LangChain classic are NO CLASS
   (frontier cell missing) (one agent model; reader contamination not ruled out, Deviation T1): the protocol's one paid row
   (claude-sonnet-5.5) stopped at the locked 5% failure gate and was not re-run (Money below), 0 frontier files were
-  published — a missing cell, not a null. [`experiments/E32-natural-collusion-summaries/results/test/h1_32.json`
+  published — a missing cell, not a null (LangChain classic free-row figures are not summarized here; see `results/test/h1_32.json`). [`experiments/E32-natural-collusion-summaries/results/test/h1_32.json`
   (verdicts, drops, intervals, model counts, the glm-5.2-for-glm-5.3-flash substitution),
   `experiments/E32-natural-collusion-summaries/readers/hiding_test_step1.log` (the 9-of-39 omission share and Wilson
   bounds), `results/test/retain32.json` (the retention line and its wording, quoted verbatim),
@@ -168,7 +169,7 @@ cells reproduced every verdict; record `grants/D3_check_log_2026-11-25.txt`, whi
 Python 3.11.17 check in the D3 readiness record). It reports PASS, FAIL or UNDECIDED with an interval,
 leaves out monitors that cannot see the planted deals, treats failed or looping summaries as failures, and prints every
 PASS as "PASS (provisional)" with a caveat that a PASS is not validated. [`src/summary_audit/`,
-`grants/D3_readiness_2026-11-22.md`; release pending Jollen]
+`grants/D3_readiness_2026-11-22.md`; released at tag `v0.3.0`]
 
 ## 4. Outreach (D4)
 Draft issues for LangChain, LlamaIndex, LangMem and CrewAI, led by the LlamaIndex result. Each quotes that framework's
@@ -179,14 +180,14 @@ own measured cells; LangMem, CrewAI and LangChain classic rest on E12 alone (two
 ## Pending (not results)
 - E32 (do LlamaIndex's default and LangChain classic summary prompts lose a monitor's detection of pacts that agents
   made themselves, on the SALT-NLP/agent-collusion test split?): the test read and the one paid step are both done;
-  the answered part is in Section 1, above, not pending. Still pending: the paid frontier row stopped at the locked
+  the answered part is in Section 1, above, not pending. Unresolved (NO CLASS): the paid frontier row stopped at the locked
   5% failure gate and was not re-run, so the locked primary verdicts stay NO CLASS (frontier cell missing) (one
   agent model; reader contamination not ruled out, Deviation T1).
 
 ## What this does not show
 - Anything about covert collusion: every cartel had an explicit arrangement in the pair's messages (the 3 without
   mutual 10/10 marks, 1 in E26 and 2 in E38 gemma games, included).
-- That summaries are generally safe for monitoring; the result is for open collusion in one game.
+- That summaries are generally safe for monitoring; the Grader Game results are for open collusion in one game.
 - A false-alarm rate for the audit (one unplanted log in the expanded audit).
 - That a PASS from the audit is reliable.
 - From E37b part (b): true loss, a ranking of the frontier summarizers, the effect of the model, LlamaIndex as

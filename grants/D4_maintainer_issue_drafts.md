@@ -1,8 +1,8 @@
-# D4: draft issues for framework maintainers (NOT SENT; Jollen approves each before posting)
+# D4: draft issues for framework maintainers (not sent yet)
 
 Facts come from E12/E13 (`experiments/E12-framework-prompts/analysis.md`, `experiments/E13-framework-prompts-scale/analysis.md`)
 and the hackathon report. Each issue would go to the framework's GitHub issue tracker (or discussion forum where the
-project prefers). Wording is a reference draft for Jollen to edit.
+project prefers). Wording is a draft.
 
 ---
 
@@ -103,11 +103,3 @@ sentence quoted from `experiments/E12-framework-prompts/analysis.md` (its claims
 the script checks the quote against that file. No script saved with E12 re-counts them from the raw summaries: a
 2026-11-23 re-count reproduces them only after choosing a word list that matches, so the draft quotes the record, not
 a re-count.
-
-Before sending: the Claude Doc copy ("Framework maintainer messages (summary-audit)", written 2026-11-21) is older than
-the wording fixes of 2026-11-22 and still differs from this file (list in the trace file); sync it first. Send LlamaIndex first (strongest evidence). Check each framework's current default prompt (it may have changed), link the public repo with the
-exact numbers per framework, and get Jollen's OK for each post (posts go out under his name). The review trail on these
-drafts is also open, as the trace file records: T58S units 7, 9 and 10 (the per-framework ranges under the D1 refill view,
-the sources-note "default prompt" wording) carry candidate wording awaiting T73's fresh re-read, and T58 closure, T62,
-T69, and the release-commit census are listed there as open before D4 returns to the gate; this edit itself is one of the
-changed lines needing that fresh read.
